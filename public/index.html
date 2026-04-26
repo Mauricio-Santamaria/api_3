@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastFood App - Pedidos</title>
+    <style>
+        :root { --primary: #e63946; --dark: #1d3557; --light: #f1faee; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light); color: var(--dark); margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: var(--primary); text-align: center; }
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+        .item-card { border: 1px solid #ddd; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn:hover { opacity: 0.9; }
+        #mensaje { margin-top: 20px; padding: 15px; border-radius: 5px; display: none; text-align: center; }
+        .success { background: #d4edda; color: #155724; display: block !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🍕 FastFood Tecnologica del Oriente</h1>
+    
+    <h3>Nuestro Menú</h3>
+    <div id="menu-container" class="menu-grid">
+        </div>
+
+    <hr>
+
+    <h3>Realizar Pedido</h3>
+    <form id="pedido-form">
+        <label>Nombre del Cliente:</label><br>
+        <input type="text" id="cliente" style="width:100%; padding:10px; margin:10px 0;" placeholder="Ej. Juan Pérez" required>
+        
+        <p><strong>Total a pagar: $<span id="total-display">0.00</span></strong></p>
+        <button type="submit" class="btn" style="width: 100%;">Enviar Pedido</button>
+    </form>
+
+    <div id="mensaje"></div>
+</div>
+
+<script>
+    let carrito = [];
+    let total = 0;
+
+    // 1. Cargar menú desde la API
+    async function cargarMenu() {
+        const res = await fetch('/api/menu');
+        const platos = await res.json();
+        const container = document.getElementById('menu-container');
+        
+        platos.forEach(plato => {
+            container.innerHTML += `
+                <div class="item-card">
+                    <div>
+                        <strong>${plato.nombre}</strong><br>
+                        <span>$${plato.precio.toFixed(2)}</span>
+                    </div>
+                    <button class="btn" onclick="agregarAlCarrito('${plato.nombre}', ${plato.precio})">+</button>
+                </div>
+            `;
+        });
+    }
+
+    function agregarAlCarrito(nombre, precio) {
+        carrito.push(nombre);
+        total += precio;
+        document.getElementById('total-display').innerText = total.toFixed(2);
+    }
+
+    // 2. Enviar pedido a la API (POST)
+    document.getElementById('pedido-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const cliente = document.getElementById('cliente').value;
+
+        if (carrito.length === 0) return alert("¡Añade algo al carrito primero!");
+
+        const respuesta = await fetch('/api/pedidos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cliente, items: carrito, total })
+        });
+
+        const resultado = await respuesta.json();
+        
+        if (respuesta.ok) {
+            const msjDiv = document.getElementById('mensaje');
+            msjDiv.innerText = `¡Gracias ${cliente}! Tu pedido #${resultado.pedido.id} está en cocina.`;
+            msjDiv.className = "success";
+            // Limpiar
+            carrito = [];
+            total = 0;
+            document.getElementById('total-display').innerText = "0.00";
+            document.getElementById('pedido-form').reset();
+        }
+    };
+
+    cargarMenu();
+</script>
+
+</body>
+</html>
