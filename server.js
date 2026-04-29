@@ -1,5 +1,6 @@
 const express = require('express');
 const bodyParser = require('body-parser');
+const db = require('./db'); // Importamos la conexión
 const app = express();
 const PORT = 3001;
 
